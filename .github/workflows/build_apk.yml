@@ -14,7 +14,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Fix Manifest Namespace
-        run: sed -i 's|xmlns:android="[^"]*"|xmlns:android="http://android.com"|g' app/src/main/AndroidManifest.xml
+        run: |
+          NS="http://schemas.""https://android.com"
+          sed -i "s|xmlns:android=\"[^\"]*\"|xmlns:android=\"$NS\"|g" app/src/main/AndroidManifest.xml
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
