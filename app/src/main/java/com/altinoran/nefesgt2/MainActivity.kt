@@ -231,3 +231,47 @@ fun OdakNefesApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit, onTriggerFe
                 Box(Modifier.size(135.dp).scale(scale).border(3.dp, color, CircleShape).background(color.copy(0.08f), CircleShape), Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(if (running) timeLeft.toString().padStart(2, '0') else "00", color = TextMain, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                        Text(if (running) (step?.type?.uppercase() ?: "") else "BEKLEMEDE", color = TextMuted, fontSize = 10.sp)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(when { running -> step?.command ?: ""; !inWin -> "Saat Aralığı Dışında (${fmtTime(sH, sM)} - ${fmtTime(eH, eM)})"; gt2 -> "GT2 Bağlı: Uyarılar Sadece Saate Gider"; else -> "Siz Başlatmadıkça Sessizdir" }, color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 12.dp))
+                Spacer(Modifier.height(4.dp))
+                Text("Bu aşama ne işe yarar? (?)", color = TextMuted, fontSize = 12.sp, textDecoration = TextDecoration.Underline, modifier = Modifier.clickable { modalKey = step?.infoKey ?: "why" })
+            }
+        }
+        Button({ if (running) { running = false; onStopSpeak(); stepIdx = 0 } else { gt2 = isGT2Connected(); if (inWin) { stepIdx = 0; running = true } } }, enabled = running || inWin, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = if (running) BgElevated else AccentPrimary, disabledContainerColor = BgElevated), border = if (running) BorderStroke(1.dp, AccentPrimary) else null, shape = RoundedCornerShape(14.dp)) {
+            Text(when { running -> "Çalışmayı Durdur"; !inWin -> "Saat Aralığı Dışında"; else -> "Çalışmayı Başlat" }, color = if (running || inWin) Color.White else TextMuted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = BgCard), border = BorderStroke(1.dp, BorderSubtle), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Neyi Neden Yapıyoruz?", color = TextMuted, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { InfoBtn("🎯 Temel Amaç", Modifier.weight(1f)) { modalKey = "why" }; InfoBtn("🔍 Doğru Kası Bul", Modifier.weight(1f)) { modalKey = "muscle" } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { InfoBtn("🌊 Ters Kegel", Modifier.weight(1f)) { modalKey = "reverse" }; InfoBtn("🌬️ Nefes & Kontrol", Modifier.weight(1f)) { modalKey = "breath" } }
+            }
+        }
+    }
+    modalKey?.let { k ->
+        val t = topics[k] ?: topics.getValue("why")
+        AlertDialog(onDismissRequest = { modalKey = null }, containerColor = BgCard, title = { Text(t.title, color = AccentSqueeze, fontWeight = FontWeight.Bold, fontSize = 16.sp) }, text = { Text(t.body, color = TextMain, fontSize = 14.sp) }, confirmButton = { TextButton({ modalKey = null }) { Text("Anladım", color = AccentPrimary, fontWeight = FontWeight.Bold) } })
+    }
+}
+
+@Composable
+fun TimeBox(label: String, text: String, mod: Modifier = Modifier, onClick: () -> Unit) {
+    Column(mod.background(BgElevated, RoundedCornerShape(10.dp)).border(1.dp, BorderSubtle, RoundedCornerShape(10.dp)).clickable { onClick() }.padding(vertical = 8.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = TextMuted, fontSize = 10.sp); Spacer(Modifier.height(2.dp)); Text(text, color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+fun BadgeBox(label: String, active: Boolean) {
+    Box(Modifier.background(BgCard, RoundedCornerShape(12.dp)).border(1.dp, if (active) AccentPrimary else BorderSubtle, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) { Text(label, color = if (active) TextMain else TextMuted, fontSize = 11.sp) }
+}
+
+@Composable
+fun InfoBtn(title: String, mod: Modifier = Modifier, onClick: () -> Unit) {
+    Box(mod.background(BgElevated, RoundedCornerShape(10.dp)).border(1.dp, BorderSubtle, RoundedCornerShape(10.dp)).clickable { onClick() }.padding(10.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text(title, color = TextMain, fontSize = 12.sp); Text("?", color = AccentPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+    }
+}
